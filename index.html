@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>X.509 Certificate Creation (Simulation)</title>
+<style>
+:root{
+
+  --accent: #00ffff; 
+  --accent-dark: #00aaff; 
+  --muted: #8892b0; 
+  
+ 
+  --bg: #0f172a; 
+  --card: #1f2937; 
+  --nav-bg: #111827; 
+  --header-bg: #1f2937;
+  --text-color: #ffffff; 
+  --terminal-bg: #0b1220;
+
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--card); }
+::-webkit-scrollbar-thumb { background: var(--accent-dark); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+body{ 
+  margin:0; 
+  background: var(--bg); 
+  color: var(--text-color); 
+}
+
+header{ 
+  background:var(--header-bg); 
+  border-bottom: 3px solid var(--accent); 
+  box-shadow: 0 4px 10px rgba(0, 255, 255, 0.1); 
+  position: sticky; top: 0; z-index: 1000;
+  padding: 0; 
+}
+
+.header-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 18px 28px; 
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    width: 100%; 
+}
+.logo{ display:flex; align-items:center; gap:12px; }
+.logo .mark{ 
+  width:48px;height:48px;border-radius:8px;
+  background:linear-gradient(135deg, var(--accent), var(--accent-dark));
+  display:flex;align-items:center;justify-content:center;color:#1f2937;font-weight:700; 
+  box-shadow:0 0 10px var(--accent); 
+  font-size:18px; 
+}
+.site-title{ font-size:20px; color:var(--accent); font-weight:600; }
+main{ display:flex; gap:24px; padding:28px; max-width:1200px; margin:18px auto; }
+
+
+nav.left{ 
+  width:220px; 
+  background:var(--nav-bg); 
+  border-radius:8px; 
+  padding:18px; 
+  box-shadow:0 10px 30px rgba(0,0,0,0.5); 
+  height:calc(100vh - 120px); 
+  position:sticky; top:20px; 
+  overflow:auto; 
+}
+nav.left a{ 
+  display:block; padding:12px 14px; 
+  color:var(--muted); 
+  text-decoration:none; 
+  border-radius:6px; 
+  margin-bottom:8px; 
+  font-weight:600;
+  transition: all 0.2s ease-in-out; 
+}
+nav.left a:hover {
+  background: rgba(0, 255, 255, 0.1); 
+  color: var(--accent);
+}
+nav.left a.active{ 
+  background: rgba(0, 255, 255, 0.2);
+  color:var(--accent); 
+  border-left: 3px solid var(--accent); 
+  padding-left: 11px;
+}
+
+section.content{ 
+  flex:1; 
+  background:var(--card); 
+  border-radius:8px; 
+  padding:34px; 
+  box-shadow:0 15px 45px rgba(0,0,0,0.4); 
+  border: 1px solid rgba(0, 255, 255, 0.1);
+}
+h1.title{ text-align:center; color:var(--accent); font-weight:700; margin-top:0; font-size:34px; }
+.lead{ color:var(--muted); max-width:900px; margin:12px auto 28px; text-align:center; line-height:1.6; }
+
+.card{ 
+  background:var(--nav-bg); 
+  border-radius:6px; 
+  padding:24px; 
+  margin-bottom:20px; 
+  box-shadow:0 4px 12px rgba(0,0,0,0.3); 
+  border-left: 4px solid var(--accent-dark);
+}
+.card h3 { color: var(--accent); }
+
+pre.code{ 
+  font-family: 'Roboto Mono', monospace; font-size:13px; 
+  background:#0d1117; color:#e6edf3; 
+  padding:16px; border-radius:6px; 
+  overflow:auto; max-height:400px; 
+  white-space:pre-wrap; 
+  border: 1px dashed var(--muted);
+}
+.term{ 
+  background:var(--terminal-bg); 
+  color: #00ff77; 
+  padding:16px; border-radius:6px; 
+  min-height:200px; 
+  font-family:'Roboto Mono', monospace; 
+  overflow:auto; white-space:pre-wrap; 
+  font-size:13px; line-height:1.4; 
+  border: 1px solid var(--accent-dark);
+}
+
+.controls{ display:flex; gap:12px; align-items:center; margin-top:20px; flex-wrap:wrap; }
+
+button{ 
+  background:var(--accent); 
+  color:var(--terminal-bg); 
+  border:none; 
+  padding:12px 20px; 
+  border-radius:6px; 
+  cursor:pointer; 
+  font-weight:700; 
+  transition: background 0.3s ease, transform 0.1s ease;
+  box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+}
+button:hover{
+  background: var(--accent-dark);
+  color: white;
+  box-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+}
+button:active{ transform: scale(0.98); }
+button.secondary{ 
+  background:var(--card); 
+  color:var(--accent); 
+  border: 1px solid var(--accent); 
+  box-shadow: none;
+}
+button.secondary:hover{
+  background: var(--accent);
+  color: var(--card);
+}
+
+.sim-row{ display:flex; gap:24px; align-items:flex-start; }
+.sim-left{ flex:1.1; min-width:320px; }
+.sim-right{ flex:1; min-width:260px; }
+label{ display:block; color:var(--accent); margin-bottom:6px; font-weight:600; }
+
+input[type="text"], input[type="number"], textarea{ 
+  padding:10px 12px; 
+  width:100%; 
+  border-radius:4px; 
+  border:1px solid var(--muted); 
+  margin-bottom:12px; 
+  background: var(--terminal-bg);
+  color: var(--text-color);
+  font-family: 'Roboto Mono', monospace;
+}
+input[type="text"]:focus, input[type="number"]:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 5px var(--accent);
+  outline: none;
+}
+
+.decoded-output { 
+  background:var(--terminal-bg); 
+  border:1px solid var(--accent); 
+  padding:20px; 
+  border-radius:8px; 
+  margin-top:0px; 
+  font-size:14px; 
+  line-height: 1.5;
+  color: var(--text-color);
+  font-family: 'Roboto Mono', monospace;
+}
+.decoded-output h4 { 
+  margin-top:0; 
+  color:var(--accent); 
+  border-bottom:1px solid var(--accent-dark); 
+  padding-bottom:8px; 
+  margin-bottom:15px;
+  font-weight: 700;
+}
+.decoded-output ul {
+  list-style: none;
+  padding-left: 0;
+}
+.decoded-output ul li {
+  background: #111827; 
+  padding: 6px 10px;
+  border-radius: 3px;
+  margin-bottom: 5px;
+  border-left: 3px solid var(--accent);
+}
+.decoded-output strong { color: var(--accent); } 
+
+.section-content { display: none; }
+.section-content.active { display: block; }
+
+@media (max-width:900px){ 
+  .header-container { padding: 14px; }
+  main{ padding:14px; flex-direction:column; } 
+  nav.left{ width:100%; height:auto; position:static; display:flex; flex-wrap: wrap; gap:8px; overflow:visible; } 
+  nav.left a{ display:inline-block; } 
+  .sim-row{ flex-direction:column; } 
+}
+</style>
+</head>
+<body>
+<header>
+    <div class="header-container">
+        <div class="logo">
+            <div class="mark">🔐</div>
+            <div>
+                <div class="site-title">X.509 Certificate Creation</div>
+                <div style="font-size:12px;color:var(--muted)">X.509 Certificate Creation (Simulation)</div>
+            </div>
+        </div>
+        <div style="flex:1"></div>
+        <div style="display:flex;gap:12px;align-items:center">
+            
+            <button class="secondary" onclick="alert('Report a bug feature placeholder')">Report a Bug</button>
+        </div>
+    </div>
+</header>
+
+<main>
+  <nav class="left" id="leftnav">
+    <a href="#aim" class="nav-link active" data-target="aim">Aim</a>
+    <a href="#theory" class="nav-link" data-target="theory">Theory</a>
+    <a href="#objective" class="nav-link" data-target="objective">Objective</a>
+    <a href="#procedure" class="nav-link" data-target="procedure">Procedure</a>
+    <a href="#simulation" class="nav-link" data-target="simulation">Simulation</a>
+    <a href="#python-code" class="nav-link" data-target="python-code">Python Code</a>
+    <a href="#conclusion" class="nav-link" data-target="conclusion">Conclusion</a>
+  </nav>
+
+  <section class="content">
+    <h1 class="title">X.509 Certificate Creation — Simulation</h1>
+    <p class="lead">This interactive page demonstrates the steps involved in creating a self-signed X.509 certificate, with a simulation and a reference Python script.</p>
+
+    <div id="aim" class="section-content">
+  <div class="card">
+    <h3>Aim</h3>
+
+    <p><b>Main Aim:</b></p>
+
+  <p>The primary aim of this simulation is to understand and actively replicate the authorized process of creating a self-signed X.509 digital certificate. This involves generating and signing the certificate only after successfully passing a security check, which is a crucial principle in securing cryptographic operations. Ultimately, the goal is to gain practical insight into how certificates are generated and used in Public Key Infrastructure (PKI), focusing on how key generation, identity configuration, and authorization control work together to establish digital security.</p>
+    
+  </div>
+</div>
+
+
+<div id="theory" class="section-content">
+  <div class="card">
+    <h3>Theory</h3>
+    <p>X.509 certificates are the crucial elements that form the backbone of secure digital communication worldwide. They are essential components widely utilized in Public Key Infrastructure (PKI) systems to verify digital identities and enable encrypted connections over networks.</p>
+
+    <p><b>Key Concepts:</b></p>
+    <ul>
+      <li><b>1. Public Key Infrastructure (PKI):</b> A framework for managing encryption keys and digital certificates that establish trust in online systems.</li>
+      <li><b>2. X.509 Certificate:</b> A digital document that binds an identity (like a website or user) to a public key, ensuring authenticity and security.</li>
+      <li><b>3. Self-Signed Certificate:</b> A certificate signed by its own private key — meaning the issuer and subject are the same entity. Commonly used for local testing and internal applications.</li>
+      <li><b>Authorization:</b> This is a critical security mechanism—implemented as a password check in our code—that controls access to the highly sensitive process of generating and signing the private key.</li>
+</ul>
+
+    <p><b>Components of an X.509 Certificate:</b></p>
+     <ul>
+      <li><b>Public Key & Private Key</b>This asymmetric pair is fundamental; the Public Key is used to verify the signature and encrypt data, while the corresponding Private Key is kept secret and used only for signing the certificate.</li>
+      <li><b>Subject Information:</b> This section contains identifying attributes of the certificate's owner, such as the Common Name (CN), Organization (O), and Country (C).</li>
+      <li><b>Validity Period:</b> Defines the duration for which the certificate is considered valid (start and expiry dates).</li>
+      <li><b>Digital Signature:</b> Ensures authenticity and integrity by signing the certificate using the issuer’s private key.</li>
+    </ul>
+
+    <p><b>Storage Format:</b></p>
+    <ul>
+      <li><b>PEM (Privacy-Enhanced Mail):</b> Certificates and keys are commonly saved in the text-based PEM format.</li>
+      
+    </ul>
+
+    <p>
+      In summary, We require authorization to create a certificate because the Private Key it generates is highly secret and dangerous. If an attacker gets the Private Key, they can easily pretend to be the certificate's legitimate owner.
+    </p>
+  </div>
+</div>
+
+
+ <div id="objective" class="section-content">
+  <div class="card">
+    <h3>Objective</h3>
+
+    <p><b>Main Objective:</b> To understand and simulate the creation of a <b>self-signed X.509 digital certificate</b> using Python and explore its structure, purpose, and use in secure communication.
+    </p>
+
+    <p><b>Specific Objectives:</b></p>
+    <ul>
+      <li>To learn the concept and structure of X.509 digital certificates.</li>
+      <li>To generate public and private keys using the <b>cryptography</b> library in Python.</li>
+      <li>To configure subject and issuer details for the certificate.</li>
+      <li>To set the validity period and sign the certificate with the private key.</li>
+      <li>To gain basic knowledge of Public Key Infrastructure (PKI) and its role in data security.</li>
+    </ul>
+  </div>
+</div>
+
+
+
+
+    <div id="procedure" class="section-content">
+  <div class="card">
+    <h3>Procedure</h3>
+    <ol>
+      <li><b>Input Details:</b> Fill in all necessary certificate details in the simulation form, such as the Common Name (CN), Organization, State, Country, and validity period.</li>
+      <li><b>Authorization:</b> To begin the sensitive cryptographic process, enter the "Secret Password" in the required field. This acts as the mandatory access control layer.</li>
+      <li><b>Execute Simulation:</b> Click “Generate Certificate & Decode” to start the automatic simulation instantly on the webpage.</li>
+      <li><b>Terminal Check:</b> The Terminal Output panel will immediately display the simulated Python script execution. It first shows the <b>authorization check</b>, verifying the password. If correct, it proceeds with key generation and signing; otherwise, it stops with a failure message.</li>
+      <li></b>View Output:</b> Following successful authorization, the simulated output confirms the steps (key generation, signing, and file saving). The <b>Decoded Output</b> panel then loads the simulated certificate data to show all verified fields, confirming its structural integrity and successful creation.</li>
+    </ol>
+  </div>
+</div>
+
+
+    <div id="simulation" class="section-content active">
+      <div class="card">
+        <h3>Simulation</h3>
+        <p style="color:var(--muted)">Enter certificate details below and generate a self-signed certificate.</p>
+
+        <div class="sim-row">
+          <div class="sim-left">
+            <label>Common Name (CN)</label><input id="cn" type="text" placeholder="localhost" />
+            <label>Organization</label><input id="org" type="text" placeholder="MyOrg" />
+            <label>Organizational Unit</label><input id="org_unit" type="text" placeholder="MyUnit" />
+            <label>Locality</label><input id="locality" type="text" placeholder="City" />
+            <label>State</label><input id="state" type="text" placeholder="State" />
+            <label>Country</label><input id="country" type="text" placeholder="IN" />
+            <label>Validity (days)</label><input id="valid_days" type="number" placeholder="365" />
+            <label style="color: red; font-weight: 700;">Secret Password (for simulation)
+
+            </label><input id="sim_password" type="password" placeholder="password" />
+
+            <div class="controls">
+              <button id="downloadInputBtn">Download Input File</button>
+              <button id="generateBtn">Generate Certificate & Decode</button>
+            </div>
+
+            <div style="margin-top:12px" class="term" id="terminal">
+              Ready. Fill the details and click "Generate Certificate & Decode".
+            </div>
+          </div>
+          
+          <div class="sim-right">
+              <div class="decoded-output" id="decoded-cert-output">
+                  <h4>Decoded Certificate Output</h4>
+                  <p style="color:var(--muted)">Details will appear here after generation.</p>
+              </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="python-code" class="section-content">
+      <div class="card">
+        <h3>Python Code</h3>
+        <pre class="code">
+import os
+import sys
+import getpass
+from pathlib import Path
+from datetime import datetime, timedelta, timezone
+from cryptography import x509
+from cryptography.x509.oid import NameOID
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509 import load_pem_x509_certificate
+
+SECRET_PASSWORD = "Crypto@123"
+print("🔒 Certificate Generation requires authorization.")
+entered_password = getpass.getpass("Enter Secret Password: ")
+if entered_password != SECRET_PASSWORD:
+    print("❌ Authorization Failed: Incorrect password.")
+    sys.exit(1)
+print("✅ Authorization Successful.\n")
+
+FILENAME = "cert_input.txt"
+file_path = Path(FILENAME)
+if not file_path.exists():
+    downloads_path = Path.home() / "Downloads" / FILENAME
+    if downloads_path.exists():
+        file_path = downloads_path
+    else:
+        print("⚠️ 'cert_input.txt' not found.")
+        sys.exit(1)
+
+with open(file_path, "r") as f:
+    lines = [line.strip() for line in f.readlines() if line.strip()]
+
+form_data = {}
+for line in lines:
+    if "=" in line:
+        key, value = line.split("=", 1)
+        form_data[key.strip()] = value.strip()
+
+common_name = form_data.get("common_name", "localhost")
+organization = form_data.get("organization", "MyOrg")
+organizational_unit = form_data.get("organizational_unit", "MyUnit")
+locality = form_data.get("locality", "City")
+state = form_data.get("state", "State")
+country = form_data.get("country", "IN")
+validity_days = int(form_data.get("validity_days", "365"))
+
+key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+subject = issuer = x509.Name([
+    x509.NameAttribute(NameOID.COUNTRY_NAME, country),
+    x509.NameAttribute(NameOID.STATE_OR_PROVINCE_NAME, state),
+    x509.NameAttribute(NameOID.LOCALITY_NAME, locality),
+    x509.NameAttribute(NameOID.ORGANIZATION_NAME, organization),
+    x509.NameAttribute(NameOID.ORGANIZATIONAL_UNIT_NAME, organizational_unit),
+    x509.NameAttribute(NameOID.COMMON_NAME, common_name),
+])
+
+now = datetime.now(timezone.utc)
+cert = (
+    x509.CertificateBuilder()
+    .subject_name(subject)
+    .issuer_name(issuer)
+    .public_key(key.public_key())
+    .serial_number(x509.random_serial_number())
+    .not_valid_before(now)
+    .not_valid_after(now + timedelta(days=validity_days))
+    .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+    .sign(key, hashes.SHA256())
+)
+
+with open("certificate.pem", "wb") as f:
+    pem_cert_bytes = cert.public_bytes(serialization.Encoding.PEM)
+    f.write(pem_cert_bytes)
+
+with open("private_key.pem", "wb") as f:
+    f.write(key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.TraditionalOpenSSL,
+        encryption_algorithm=serialization.NoEncryption()
+    ))
+
+loaded_cert = load_pem_x509_certificate(pem_cert_bytes)
+print(f"Decoded CN: {loaded_cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value}")
+print(f"Decoded Organization: {loaded_cert.subject.get_attributes_for_oid(NameOID.ORGANIZATION_NAME)[0].value}")
+print(f"Decoded Valid Before: {loaded_cert.not_valid_before_utc}")
+print(f"Decoded Valid After: {loaded_cert.not_valid_after_utc}")
+
+        </pre>
+      </div>
+    </div>
+<div id="conclusion" class="section-content">
+  <div class="card">
+    <h3>Conclusion</h3>
+    <p>This simulation offers practical insight into the creation and management of self-signed X.509 certificates, helping users understand how digital certificates secure online communication. It covers key aspects such as public-private key generation, defining certificate fields, setting validity periods, applying digital signatures for authenticity, and managing certificates in PEM format. Overall, it effectively bridges theoretical concepts with real-world applications, building a strong foundation in digital trust and network security.</p>
+  </div>
+</div>
+
+
+
+
+  </section>
+</main>
+
+<script>
+
+const PYTHON_SECRET_PASSWORD = "Crypto@123";
+
+function formatCertDate(date) {
+    const year = date.getUTCFullYear();
+    const month = String(date.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(date.getUTCDate()).padStart(2, '0');
+    const hour = String(date.getUTCHours()).padStart(2, '0');
+    const minute = String(date.getUTCMinutes()).padStart(2, '0');
+    const second = String(date.getUTCSeconds()).padStart(2, '0');
+    return `${year}-${month}-${day} ${hour}:${minute}:${second} UTC`;
+}
+
+
+document.querySelectorAll('.nav-link').forEach(link => {
+  link.addEventListener('click', ev => {
+    ev.preventDefault();
+    document.querySelectorAll('.nav-link').forEach(x => x.classList.remove('active'));
+    link.classList.add('active');
+    const targetId = link.getAttribute('data-target');
+    document.querySelectorAll('.section-content').forEach(section => section.classList.remove('active'));
+    document.getElementById(targetId).classList.add('active');
+
+    document.querySelector('.content').scrollTop = 0; 
+  });
+});
+
+document.getElementById('downloadInputBtn').addEventListener('click', () => {
+  const details = {
+    "common_name": document.getElementById('cn').value,
+    "organization": document.getElementById('org').value,
+    "organizational_unit": document.getElementById('org_unit').value,
+    "locality": document.getElementById('locality').value,
+    "state": document.getElementById('state').value,
+    "country": document.getElementById('country').value,
+    "validity_days": document.getElementById('valid_days').value
+  };
+  let content = "";
+  for (const k in details) content += `${k}=${details[k]}\n`;
+  const blob = new Blob([content], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'cert_input.txt'; document.body.appendChild(a);
+  a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+document.getElementById('generateBtn').addEventListener('click', () => {
+  const cn = document.getElementById('cn').value.trim();
+  const org = document.getElementById('org').value.trim();
+  const ou = document.getElementById('org_unit').value.trim();
+  const loc = document.getElementById('locality').value.trim();
+  const st = document.getElementById('state').value.trim();
+  const c = document.getElementById('country').value.trim();
+  const validity = parseInt(document.getElementById('valid_days').value);
+    const enteredPassword = document.getElementById('sim_password').value; 
+
+  const terminal = document.getElementById('terminal');
+  const decodedOutput = document.getElementById('decoded-cert-output');
+
+  if (!cn || !org || !st || !c || isNaN(validity) || validity <= 0) {
+    terminal.textContent = "❌ Error: Please fill all required fields: CN, Organization, State, Country and Validity (days).";
+    decodedOutput.innerHTML = `<h4>Decoded Certificate Output</h4><p style="color:var(--muted)">Details will appear here after generation.</p>`;
+    return;
+  }
+    
+    if (enteredPassword !== PYTHON_SECRET_PASSWORD) {
+        terminal.textContent = `
+$ python certificate_generator.py
+
+🔒 Certificate Generation requires authorization.
+Enter Secret Password: ******** ❌ Authorization Failed: Incorrect password.
+$
+        `;
+        decodedOutput.innerHTML = `<h4>Decoded Certificate Output</h4><p style="color:red; font-weight:700;">Authorization Failed. Cannot generate certificate.</p>`;
+        return;
+    }
+
+
+  const now = new Date();
+  const validityEnd = new Date(now.getTime() + validity * 24 * 60 * 60 * 1000);
+
+  const validFromFormatted = formatCertDate(now);
+  const validToFormatted = formatCertDate(validityEnd);
+
+  const terminal_output = `
+$ python certificate_generator.py
+
+🔒 Certificate Generation requires authorization.
+Enter Secret Password: ******** ✅ Authorization Successful.
+
+✅ Using input file: cert_input.txt
+
+🔑 Generating RSA key (2048 bits)...
+📜 Creating X.509 self-signed certificate...
+
+✅ X.509 Certificate successfully created!
+📁 Certificate saved as: certificate.pem
+📁 Private key saved as: private_key.pem
+
+🔍 Certificate Details:
+Common Name (CN): ${cn}
+Organization (O): ${org}
+Organizational Unit (OU): ${ou}
+Locality (L): ${loc}
+State (ST): ${st}
+Country (C): ${c}
+Validity: ${validity} days
+Valid From: ${validFromFormatted}
+Valid To: ${validToFormatted}
+  `;
+
+  terminal.textContent = terminal_output.trim();
+
+  
+  const decoded_html = `
+      <h4>Decoded Certificate Output</h4>
+      
+      <p style="font-size:13px; color:var(--muted)">Details decoded from <b>certificate.pem</b>:</p>
+      
+      <p style="font-weight:600;margin-bottom:4px; color:var(--accent-dark)">Subject/Issuer Details (Self-Signed):</p>
+      <ul>
+          <li><b>CN (Common Name):</b> ${cn}</li>
+          <li><b>O (Organization):</b> ${org}</li>
+          <li><b>OU (Organizational Unit):</b> ${ou || '-'}</li>
+          <li><b>L (Locality):</b> ${loc}</li>
+          <li><b>ST (State):</b> ${st}</li>
+          <li><b>C (Country):</b> ${c}</li>
+      </ul>
+
+      <p style="font-weight:600;margin-bottom:4px; color:var(--accent-dark)">Validity Period:</p>
+      <ul>
+          <li><b>Valid From:</b> ${validFromFormatted}</li>
+          <li><b>Valid To:</b> ${validToFormatted}</li>
+      </ul>
+      
+      <p style="font-weight:600;margin-bottom:4px; color:var(--accent-dark)">Technical Details:</p>
+      <ul>
+          <li><b>Public Key Algorithm:</b> RSAPublicKey (2048 bits)</li>
+          <li><b>Signature Hash:</b> SHA256</li>
+          <li><b>Security Check:</b> ✅ Authorization Confirmed</li>
+      </ul>
+  `;
+
+  decodedOutput.innerHTML = decoded_html;
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    // Ensure both nav link and content section for 'aim' is disabled first (if the default was 'aim')
+    const aimLink = document.querySelector('a[data-target="aim"]');
+    const aimContent = document.getElementById('aim');
+    if (aimLink) aimLink.classList.remove('active');
+    if (aimContent) aimContent.classList.remove('active');
+
+    // Set 'simulation' as active
+    const simLink = document.querySelector('a[data-target="simulation"]');
+    const simContent = document.getElementById('simulation');
+    if (simLink) simLink.classList.add('active');
+    if (simContent) simContent.classList.add('active');
+});
+</script>
+</body>
+</html>

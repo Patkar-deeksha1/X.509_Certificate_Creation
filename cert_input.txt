@@ -1,0 +1,7 @@
+common_name=localhost
+organization=MyOrg
+organizational_unit=MyUnit
+locality=City
+state=State
+country=IN
+validity_days=365
